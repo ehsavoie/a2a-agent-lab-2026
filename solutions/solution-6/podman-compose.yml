@@ -1,18 +1,18 @@
 version: "3.8"
 
 # Infrastructure for Exercise 6 — Enterprise A2A Agent.
-# Provides PostgreSQL (JPA-backed TaskStore + PushNotificationConfigStore),
-# Kafka (ReplicatedQueueManager broadcast), and Grafana LGTM (OTel traces).
+# Provides PostgreSQL (JPA-backed TaskStore + PushNotificationConfigStore)
+# and Kafka (ReplicatedQueueManager broadcast).
 #
 # Usage:
 #   cd exercises/exercise-6-enterprise
 #   podman-compose up -d
 #
-# Docker: docker compose up -d
+# Docker: docker compose -f podman-compose.yml up -d
 
 services:
   postgresql:
-    image: docker.io/library/postgres:17
+    image: mirror.gcr.io/library/postgres:17
     container_name: devconf-enterprise-postgresql
     ports:
       - "5432:5432"
@@ -22,22 +22,26 @@ services:
       - POSTGRES_DB=devconf
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro,Z
 
   kafka:
-    image: docker.io/apache/kafka:4.1.0
+    image: mirror.gcr.io/apache/kafka:4.1.0
     container_name: devconf-enterprise-kafka
     ports:
       - "9092:9092"
-
-  lgtm:
-    image: docker.io/grafana/otel-lgtm:latest
-    container_name: devconf-enterprise-lgtm
-    ports:
-      - "3000:3000"     # Grafana UI
-      - "4317:4317"     # OTLP gRPC
-      - "4318:4318"     # OTLP HTTP
+    user: "0:0"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
 
 volumes:
   pgdata:
