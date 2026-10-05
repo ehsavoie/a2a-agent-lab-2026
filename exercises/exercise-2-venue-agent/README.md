@@ -135,3 +135,7 @@ curl -s http://localhost:8081/tasks/<taskId> \
 | `indoor-map` | Get walking directions between rooms and areas in the venue |
 | `catering-queue` | Check current queue lengths and wait times at catering stations |
 | `entry-pass` | Reserve a fast-track entry pass for priority seating at a session room |
+
+---
+
+> **Full step-by-step guide** with detailed code walkthroughs: [docs/exercise-2.md](../../docs/exercise-2.md)

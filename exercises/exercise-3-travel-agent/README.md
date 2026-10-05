@@ -160,3 +160,7 @@ Java → Python A2A Interop Client
 | Travel & Logistics (Java client) | Java | A2A Java SDK client | *(client only)* |
 
 > **Note:** In Exercise 5, the Travel agent is bundled inside the Concierge — no need to keep it running separately.
+
+---
+
+> **Full step-by-step guide** with detailed code walkthroughs: [docs/exercise-3.md](../../docs/exercise-3.md)

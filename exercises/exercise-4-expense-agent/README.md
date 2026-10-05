@@ -219,3 +219,7 @@ extract_receipt(query)         →        processReceipt(receiptData)
 | `expense-logging` | Log and validate expense entries against corporate compliance rules |
 | `receipt-processing` | Process receipt data from other agents into audit-ready expense entries |
 | `compliance-report` | Generate compliance status reports and flag policy violations |
+
+---
+
+> **Full step-by-step guide** with detailed code walkthroughs: [docs/exercise-4.md](../../docs/exercise-4.md)

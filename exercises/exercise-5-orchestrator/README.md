@@ -247,3 +247,7 @@ exercise-5-orchestrator/
 ├── orchestrator/        # Supervisor + @A2AClientAgent + REST UI (:8090)
 └── podman-compose.yml   # (unused — infrastructure is in exercise-6-enterprise)
 ```
+
+---
+
+> **Full step-by-step guide** with detailed code walkthroughs: [docs/exercise-5.md](../../docs/exercise-5.md)

@@ -210,3 +210,7 @@ exercise-6-enterprise/
 │   └── 01-feedback.sql  # PostgreSQL seed data for the feedback demo
 └── podman-compose.yml   # PostgreSQL + Kafka
 ```
+
+---
+
+> **Full step-by-step guide** with detailed code walkthroughs: [docs/exercise-6.md](../../docs/exercise-6.md)

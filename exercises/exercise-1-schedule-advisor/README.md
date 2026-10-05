@@ -177,3 +177,7 @@ curl -s -X POST http://localhost:8080/ \
 | `session-search` | Search sessions by topic, technology, speaker, or track |
 | `session-recommend` | Personalized recommendations based on interests and availability |
 | `speaker-info` | Speaker information and their sessions |
+
+---
+
+> **Full step-by-step guide** with detailed code walkthroughs: [docs/exercise-1.md](../../docs/exercise-1.md)
