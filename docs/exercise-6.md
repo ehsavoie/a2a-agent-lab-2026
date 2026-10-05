@@ -54,8 +54,12 @@ This greeting example requires no LLM or API key. Its console output provides
 the demonstration's event trace; OpenTelemetry is intentionally omitted.
 
 Stop other workshop services using these ports before starting this exercise.
-Start each command block below from the repository root, in a new terminal or
-after returning to the root.
+Navigate to the exercise directory once and keep it as your working directory
+throughout:
+
+```bash
+cd exercises/exercise-6-enterprise
+```
 
 ## Step 1: Explore the Shared Server Project
 
@@ -102,7 +106,6 @@ when these dependencies and their configuration are present.
 ## Step 2: Start PostgreSQL and Kafka
 
 ```bash
-cd exercises/exercise-6-enterprise
 podman-compose up -d
 # Docker alternative:
 # docker compose -f podman-compose.yml up -d
@@ -187,7 +190,7 @@ client subscribed on Node B. The pauses make the live updates visible.
 Choose one transport profile and build from `server/`:
 
 ```bash
-cd exercises/exercise-6-enterprise/server
+cd server
 mvn clean package -Pjsonrpc
 ```
 
@@ -205,7 +208,7 @@ or transport profiles: `package` alone skips provisioning an existing server.
 In a new terminal:
 
 ```bash
-cd exercises/exercise-6-enterprise/server/node-a
+cd server/node-a
 POSTGRESQL_USER=devconf \
 POSTGRESQL_PASSWORD=devconf \
 POSTGRESQL_DATABASE=devconf \
@@ -219,7 +222,7 @@ POSTGRESQL_DATABASE=devconf \
 In another terminal:
 
 ```bash
-cd exercises/exercise-6-enterprise/server/node-b
+cd server/node-b
 POSTGRESQL_USER=devconf \
 POSTGRESQL_PASSWORD=devconf \
 POSTGRESQL_DATABASE=devconf \
@@ -251,7 +254,6 @@ Each card should advertise its own ports and the selected transport.
 Choose the client profile matching the server build:
 
 ```bash
-cd exercises/exercise-6-enterprise
 mvn compile exec:java -Prun-jsonrpc -pl client
 # REST:
 # mvn compile exec:java -Prun-rest -pl client
@@ -333,7 +335,6 @@ This demonstrates that the TaskStore is persisted in the shared database.
 Use Ctrl+C in both server terminals. Then stop the backing services:
 
 ```bash
-cd exercises/exercise-6-enterprise
 podman-compose stop
 # Docker alternative:
 # docker compose -f podman-compose.yml stop

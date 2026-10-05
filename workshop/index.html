@@ -2346,7 +2346,8 @@ mvn quarkus:dev</code></pre>
 </pre>
 </div>
 
-<p>Exercise directory: <code>exercises/exercise-6-enterprise</code>. Start each command block below from the repository root, using a new terminal or returning to the root before the next block.</p>
+<p>Navigate to the exercise directory once and keep it as your working directory throughout:</p>
+<pre><code>cd exercises/exercise-6-enterprise</code></pre>
 </section>
 
 <!-- Step 1: Infrastructure -->
@@ -2359,8 +2360,7 @@ mvn quarkus:dev</code></pre>
     <p>The enterprise exercise needs two backing services. A <code>podman-compose.yml</code> in the exercise root starts all of them and seeds the feedback database on first startup.</p>
 </div>
 
-<pre><code>cd exercises/exercise-6-enterprise
-podman-compose up -d
+<pre><code>podman-compose up -d
 # or: docker compose -f podman-compose.yml up -d</code></pre>
 
 <table>
@@ -2509,7 +2509,7 @@ public void execute(RequestContext context, AgentEmitter emitter) throws A2AErro
 
 <h4>Build the shared agent and both servers</h4>
 <pre><code># Build the common WAR and provision both nodes
-cd exercises/exercise-6-enterprise/server
+cd server
 mvn clean package -Pjsonrpc</code></pre>
 
 <div class="callout info">
@@ -2518,7 +2518,7 @@ mvn clean package -Pjsonrpc</code></pre>
 </div>
 
 <h4>Start Node A (port 8080, offset 0) — new terminal</h4>
-<pre><code>cd exercises/exercise-6-enterprise/server/node-a
+<pre><code>cd server/node-a   # from the repo root
 POSTGRESQL_USER=devconf \
 POSTGRESQL_PASSWORD=devconf \
 POSTGRESQL_DATABASE=devconf \
@@ -2527,7 +2527,7 @@ POSTGRESQL_DATABASE=devconf \
   -Dmp.messaging.incoming.replicated-events-in.group.id=node-a</code></pre>
 
 <h4>Start Node B (port 9080, offset 1000) — new terminal</h4>
-<pre><code>cd exercises/exercise-6-enterprise/server/node-b
+<pre><code>cd server/node-b   # from the repo root
 POSTGRESQL_USER=devconf \
 POSTGRESQL_PASSWORD=devconf \
 POSTGRESQL_DATABASE=devconf \
@@ -2563,9 +2563,7 @@ curl -s http://localhost:9080/.well-known/agent-card.json \
     <p>The <code>client/</code> module contains <code>EnterpriseClient</code>, which orchestrates the full cross-node scenario: a task is created on Node A, a client subscribes to that <strong>same task ID</strong> on Node B, the feedback message is sent to Node A, and the result is observed on Node B.</p>
 </div>
 
-<pre><code>cd exercises/exercise-6-enterprise
-
-# Submit feedback via JSON-RPC
+<pre><code># Submit feedback via JSON-RPC
 mvn compile exec:java -Pjsonrpc -pl client \
   -Dmessage="Feedback for Mario Fusco, session: Building Production-Ready Agentic Systems with LangChain4j and Quarkus, rating: 5, absolutely loved the live coding demo!"
 

@@ -50,7 +50,6 @@ The agent in this exercise collects attendee feedback for conference sessions an
 ## Step 1 — Start the Infrastructure
 
 ```bash
-cd exercises/exercise-6-enterprise
 podman-compose up -d
 # or: docker compose -f podman-compose.yml up -d
 ```
@@ -97,7 +96,7 @@ The init handshake proves cross-node replication: the `init` message creates the
 
 ```bash
 # Build the shared WAR and provision both server directories
-cd exercises/exercise-6-enterprise/server
+cd server
 mvn clean package -Pjsonrpc
 ```
 
@@ -105,7 +104,7 @@ mvn clean package -Pjsonrpc
 
 **Start Node A (port 8080) — new terminal:**
 ```bash
-cd exercises/exercise-6-enterprise/server/node-a
+cd exercises/exercise-6-enterprise/server/node-a   # from the repo root
 POSTGRESQL_USER=devconf \
 POSTGRESQL_PASSWORD=devconf \
 POSTGRESQL_DATABASE=devconf \
@@ -116,7 +115,7 @@ POSTGRESQL_DATABASE=devconf \
 
 **Start Node B (port 9080) — new terminal:**
 ```bash
-cd exercises/exercise-6-enterprise/server/node-b
+cd exercises/exercise-6-enterprise/server/node-b   # from the repo root
 POSTGRESQL_USER=devconf \
 POSTGRESQL_PASSWORD=devconf \
 POSTGRESQL_DATABASE=devconf \
@@ -144,8 +143,6 @@ curl -s http://localhost:9080/.well-known/agent-card.json \
 The `client/` module contains `EnterpriseClient`, which orchestrates the full cross-node scenario.
 
 ```bash
-cd exercises/exercise-6-enterprise
-
 # Submit feedback via JSON-RPC
 mvn compile exec:java -Pjsonrpc -pl client \
   -Dmessage="Feedback for Mario Fusco, session: Building Production-Ready Agentic Systems with LangChain4j and Quarkus, rating: 5, absolutely loved the live coding demo!"
