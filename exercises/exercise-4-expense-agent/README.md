@@ -1,6 +1,6 @@
 # Exercise 4 — Expense & Compliance Agent (20 min)
 
-> *"Maya uploads her taxi receipt photo. The Travel Agent extracts the fare details and the Expense & Compliance Agent processes it into an audit-ready reimbursement entry. Meanwhile, the ops team watches the full trace in Grafana."*
+> *"Maya uploads her taxi receipt photo. The Travel Agent extracts the fare details and the Expense & Compliance Agent processes it into an audit-ready reimbursement entry."*
 
 Build a **Jakarta EE enterprise agent on WildFly 41** that standardizes receipts into corporate audit-ready expense logs with compliance validation. The exercise also includes a JAX-RS web client that calls the agent via the A2A Java SDK.
 

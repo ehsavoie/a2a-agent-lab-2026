@@ -22,7 +22,7 @@ The complete working **Venue & On-Site Operations Agent** built with Spring Boot
 ```bash
 export OPENAI_API_KEY=your-api-key-here
 # From the repository root, run the matching solution:
-cd solutions/exercise-2
+cd solutions/solution-2
 mvn spring-boot:run
 ```
 
@@ -30,7 +30,7 @@ mvn spring-boot:run
 
 ```bash
 export OPENAI_API_KEY=your-api-key-here
-./solutions/exercise-2/run-all.sh
+./solutions/solution-2/run-all.sh
 ```
 
 ## How to Verify

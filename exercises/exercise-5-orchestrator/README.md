@@ -190,10 +190,6 @@ The orchestrator is **not** an A2A agent itself — it's the user-facing entry p
 Requires the Concierge and Orchestrator running simultaneously.
 
 ```bash
-# Start the infrastructure (Grafana LGTM observability)
-cd exercises/exercise-5-orchestrator
-podman-compose up -d   # or: docker compose up -d
-
 # Terminal 1 — Start the Concierge (all specialist agents on :8080)
 cd exercises/exercise-5-orchestrator/concierge
 export OPENAI_API_KEY=your-api-key-here
@@ -234,10 +230,6 @@ The `@SupervisorAgent` LLM fans the request out across all agents:
 | **Venue Agent** | Checks real-time room capacity for each suggested session. |
 | **Expense Agent** | Receives the €45 taxi cost from the Travel Agent's answer and logs it (COMPLIANT — under the €200 transport cap). |
 
-## Observability
-
-Grafana LGTM is running at [http://localhost:3000](http://localhost:3000). All agent traces are sent via OpenTelemetry to Grafana/Tempo — you can watch the full multi-agent trace for Maya's query in real time.
-
 ## Checkpoint
 
 - [ ] Concierge running on port 8080 (Schedule, Venue, Travel, and Expense agents at separate `/.well-known/*` paths)
@@ -253,5 +245,5 @@ Grafana LGTM is running at [http://localhost:3000](http://localhost:3000). All a
 exercise-5-orchestrator/
 ├── concierge/           # Multi-tenant Quarkus: all 4 specialist agents
 ├── orchestrator/        # Supervisor + @A2AClientAgent + REST UI (:8090)
-└── podman-compose.yml   # Grafana LGTM (OTel observability)
+└── podman-compose.yml   # (unused — infrastructure is in exercise-6-enterprise)
 ```
