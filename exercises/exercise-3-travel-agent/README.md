@@ -155,7 +155,7 @@ Java → Python A2A Interop Client
 | Agent | Language | Framework | Port |
 |---|---|---|---|
 | Schedule & Content Advisor | Java | Quarkus + A2A Java SDK | 8080 |
-| Venue & On-Site Operations | Java | Spring Boot + spring-a2a | 8081 |
+| Venue & On-Site Operations | Java | Spring Boot + Spring AI | 8081 |
 | **Travel & Logistics (Python)** | **Python** | **A2A Python SDK** | **9000** |
 | Travel & Logistics (Java client) | Java | A2A Java SDK client | *(client only)* |
 

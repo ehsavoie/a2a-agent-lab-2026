@@ -137,7 +137,7 @@ Exercise 6 (bonus) additionally requires PostgreSQL and Kafka — see the [Exerc
 | # | Exercise | Time | What You Build | Runtime |
 |---|----------|------|----------------|---------|
 | 1 | [Your First A2A Agent](exercises/exercise-1-schedule-advisor/) | 30 min | Schedule & Content Advisor — AgentCard, AgentExecutor, `@RegisterAiService` tool calling | Quarkus + A2A Java SDK |
-| 2 | [Cross-Runtime Agents](exercises/exercise-2-venue-agent/) | 20 min | Venue & On-Site Operations — IoT room capacity, indoor navigation, fast-track entry passes | Spring Boot + spring-a2a + LangChain4j |
+| 2 | [Cross-Runtime Agents](exercises/exercise-2-venue-agent/) | 20 min | Venue & On-Site Operations — IoT room capacity, indoor navigation, fast-track entry passes | Spring Boot + Spring AI + Spring AI Agent |
 | 3 | [Cross-Language Interop](exercises/exercise-3-travel-agent/) | 15 min | Travel & Logistics Agent — transit comparison, receipt extraction, Java ↔ Python interop | Python A2A SDK |
 | 4 | [Expense & Compliance Agent](exercises/exercise-4-expense-agent/) | 20 min | Expense Agent + JAX-RS client — compliance validation, cross-agent receipt handoff from Travel Agent | WildFly 41 + Jakarta EE |
 | 5 | [The Orchestrator](exercises/exercise-5-orchestrator/) | 25 min | Multi-tenant Concierge + Orchestrator — `@SupervisorAgent`, `@A2AClientAgent`, `@Tenant`, web UI | Quarkus + A2A Java SDK |
@@ -151,7 +151,7 @@ Each exercise adds a new agent to the DevSphere mesh. If you fall behind, check 
 Answers questions about sessions, speakers, tracks, and timing. Uses Quarkus LangChain4j `@RegisterAiService` with `@Tool`-annotated CDI beans to search the real conference schedule. Key tool: `filterSessionsAfterTime` — lets the LLM exclude sessions Maya already missed.
 
 ### Venue & On-Site Operations (Spring Boot — port 8081)
-Manages real-time IoT room capacity sensors, indoor navigation, catering queue tracking, and fast-track entry pass reservation. Built with [spring-a2a](https://github.com/Sh1bari/spring-a2a) + LangChain4j using Spring `@Bean` wiring instead of Quarkus `@Produces`.
+Manages real-time IoT room capacity sensors, indoor navigation, catering queue tracking, and fast-track entry pass reservation. Built with [Spring AI](https://docs.spring.io/spring-ai/reference/) 2.1 + [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent) using Spring `@Bean` wiring instead of Quarkus `@Produces`.
 
 ### Travel & Logistics Agent (Python — port 9000)
 Rule-based (no LLM) agent built with the Python A2A SDK. Compares transit options from Brussels Airport to Kinepolis Antwerp, checks flight status, and extracts structured receipt data for the Expense Agent. Requires no OpenAI key.
@@ -199,7 +199,8 @@ Then build and start the two WildFly nodes (see the workshop guide for the full 
 - **[A2A Python SDK](https://github.com/a2aproject/a2a-python)** — Python implementation of the A2A protocol
 - **[LangChain4j](https://docs.langchain4j.dev/)** — Java framework for LLM-powered applications
 - **[A2A Jakarta EE SDK](https://github.com/wildfly-extras/a2a-jakarta)** — A2A integration for Jakarta EE / WildFly
-- **[spring-a2a](https://github.com/Sh1bari/spring-a2a)** — Spring Boot A2A server support
+- **[Spring AI](https://docs.spring.io/spring-ai/reference/)** — Spring framework for LLM-powered applications
+- **[Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent)** — Spring AI agents exposed as A2A servers (incubating)
 - **[Quarkus](https://quarkus.io/)** — Supersonic Subatomic Java
 - **[Spring Boot](https://spring.io/projects/spring-boot)** — Java application framework
 - **[WildFly](https://www.wildfly.org/)** — Jakarta EE application server

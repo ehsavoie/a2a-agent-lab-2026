@@ -58,7 +58,7 @@ a2a-agent-lab-2026/
   docs/                                ← Step-by-step exercise guides
   exercises/
     exercise-1-schedule-advisor/       ← Quarkus + A2A Java SDK
-    exercise-2-venue-agent/            ← Spring Boot + spring-a2a
+    exercise-2-venue-agent/            ← Spring Boot + Spring AI (A2A)
     exercise-3-travel-agent/           ← Python A2A SDK
       travel_agent.py                  ← Agent implementation
       java-client/                     ← Java interop test client

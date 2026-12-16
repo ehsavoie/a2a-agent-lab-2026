@@ -627,7 +627,7 @@
     <div class="hero-badge">2-Hour Hands-On Lab</div>
     <h1>A2A <span class="highlight">Agent Lab</span></h1>
     <p class="subtitle">
-        Build <strong>DevSphere</strong> &mdash; a production-grade multi-agent concierge with Java, Python, LangChain4j, spring-a2a, and the A2A protocol. Five agents, three runtimes, one observable mesh.
+        Build <strong>DevSphere</strong> &mdash; a production-grade multi-agent concierge with Java, Python, LangChain4j, Spring AI, and the A2A protocol. Five agents, three runtimes, one observable mesh.
     </p>
 </div>
 
@@ -651,7 +651,7 @@
     <div class="card">
         <div class="card-icon">&#127970;</div>
         <h4>Exercise 2: Venue Agent</h4>
-        <p>Spring Boot + LangChain4j agent managing IoT room capacity, indoor mapping, and fast-track entry passes.</p>
+        <p>Spring Boot + Spring AI agent managing IoT room capacity, indoor mapping, and fast-track entry passes.</p>
     </div>
     <div class="card">
         <div class="card-icon">&#9992;</div>
@@ -774,7 +774,7 @@ podman-compose up -d
   docs/                                &larr; Step-by-step exercise guides
   exercises/
     exercise-1-schedule-advisor/       &larr; Quarkus + A2A Java SDK
-    exercise-2-venue-agent/            &larr; Spring Boot + spring-a2a
+    exercise-2-venue-agent/            &larr; Spring Boot + Spring AI (A2A)
     exercise-3-travel-agent/           &larr; Python A2A SDK
       travel_agent.py                  &larr; Agent implementation
       java-client/                     &larr; Java interop test client
@@ -1175,7 +1175,7 @@ curl -s -X POST http://localhost:8080/ \
 
 <p><em>&ldquo;Maya arrives at the venue. The 10:15 talk on vector indexing is in Hall B &mdash; but is there still room? She asks: &lsquo;Is Hall B full? Can I get a fast-track entry pass?&rsquo;&rdquo;</em></p>
 
-<p>In this exercise you build a <strong>Spring Boot + LangChain4j</strong> agent that manages real-time venue information including IoT room capacity sensors, indoor navigation, and catering queue tracking.</p>
+<p>In this exercise you build a <strong>Spring Boot + Spring AI</strong> agent that manages real-time venue information including IoT room capacity sensors, indoor navigation, and catering queue tracking. <a href="https://github.com/spring-projects-experimental/spring-ai-agent" target="_blank">Spring AI Agent</a> exposes the Spring AI agent over A2A.</p>
 
 <table>
     <thead>
@@ -1183,7 +1183,7 @@ curl -s -X POST http://localhost:8080/ \
     </thead>
     <tbody>
         <tr><td>Quarkus</td><td>A2A Java SDK + LangChain4j</td><td>JSON-RPC</td><td><code>@Produces</code> / <code>@RegisterAiService</code></td><td>8080</td></tr>
-        <tr><td><strong>Spring Boot</strong></td><td><strong><a href="https://github.com/Sh1bari/spring-a2a" target="_blank">spring-a2a</a> + LangChain4j</strong></td><td><strong>REST</strong></td><td><code>@Bean</code></td><td><strong>8081</strong></td></tr>
+        <tr><td><strong>Spring Boot</strong></td><td><strong>A2A Java SDK + Spring AI + <a href="https://github.com/spring-projects-experimental/spring-ai-agent" target="_blank">Spring AI Agent</a></strong></td><td><strong>REST</strong></td><td><code>@Bean</code> / <code>ChatClient</code></td><td><strong>8081</strong></td></tr>
     </tbody>
 </table>
 
@@ -1197,7 +1197,7 @@ curl -s -X POST http://localhost:8080/ \
         <span class="step-number" style="background: var(--accent-blue);">1</span>
         <span class="step-title">Spring Boot wiring &mdash; compare with Java A2A SDK</span>
     </div>
-    <p>The Venue Agent uses the same A2A protocol as the Schedule Advisor, but with Spring Boot and <a href="https://github.com/Sh1bari/spring-a2a" target="_blank">spring-a2a</a> instead of the Java A2A SDK Quarkus extension.</p>
+    <p>The Venue Agent uses the same A2A protocol and the same A2A Java SDK types as the Schedule Advisor, but with Spring Boot and Spring AI instead of Quarkus and LangChain4j. <a href="https://github.com/spring-projects-experimental/spring-ai-agent" target="_blank">Spring AI Agent</a> turns the Spring AI agent into an A2A <code>AgentExecutor</code>.</p>
 </div>
 
 <div class="compare-grid">
@@ -1215,13 +1215,13 @@ curl -s -X POST http://localhost:8080/ \
         <ul>
             <li><code>@Component</code></li>
             <li><code>@Bean</code> in <code>@Configuration</code></li>
-            <li><code>AiServices.builder()</code> + manual <code>AgentExecutor</code></li>
+            <li><code>ChatClient</code> + <code>ChatClientAgent</code> + <code>AgentExecutorAdapter</code></li>
             <li><code>@Value</code></li>
         </ul>
     </div>
 </div>
 
-<p>Open <code>VenueAgentConfig.java</code>. The <code>chatModel()</code> and <code>venueService()</code> beans are already provided &mdash; implement the two remaining <code>@Bean</code> methods.</p>
+<p>Open <code>VenueAgentConfig.java</code>. The <code>venueChatClient()</code> bean is already provided: a Spring AI <code>ChatClient</code> with the agent&rsquo;s system prompt and the <code>VenueTool</code> tools. Its OpenAI model is auto-configured from the <code>spring.ai.openai.*</code> properties. Implement the two remaining <code>@Bean</code> methods.</p>
 
 <p><strong>agentCard()</strong> &mdash; use <code>AgentCard.builder()</code> with:</p>
 <ol>
@@ -1262,15 +1262,36 @@ AgentSkill.builder()
     .examples(List.of("Reserve a fast-track pass for Hall B"))
     .build()</code></pre>
 
-<p><strong>agentExecutor(VenueService venueService)</strong> &mdash; return an anonymous <code>AgentExecutor</code> with:</p>
+<p><strong>agentExecutor(ChatClient venueChatClient)</strong> &mdash; expose the Spring AI agent over A2A in three steps:</p>
 <ol>
-    <li><strong><code>execute()</code></strong>: extract user text, call <code>emitter.startWork()</code>, call <code>venueService.chat(userText)</code>, call <code>emitter.addArtifact(Collections.singletonList(new TextPart(response)), null, "response", null)</code>, then <code>emitter.complete()</code> on success or <code>emitter.fail()</code> on exception</li>
-    <li><strong><code>cancel()</code></strong>: throw <code>new TaskNotCancelableError()</code></li>
+    <li>Build an <code>Agent&lt;String, String&gt;</code> from the <code>ChatClient</code> with <code>ChatClientAgent.builder(venueChatClient)</code>, setting <code>.name(agentName)</code> and <code>.description(agentDescription)</code></li>
+    <li>Wrap it with <code>ConvertingAgent.builder(venueAgent).build()</code>, which turns the A2A message text parts into the agent&rsquo;s <code>String</code> input and its <code>String</code> output into an A2A text artifact</li>
+    <li>Return <code>new AgentExecutorAdapter(...)</code> around the converting agent</li>
 </ol>
+
+<details class="solution">
+    <summary>Show agentExecutor()</summary>
+    <div class="solution-body">
+<pre><code>@Bean
+public AgentExecutor agentExecutor(ChatClient venueChatClient) {
+    Agent&lt;String, String&gt; venueAgent = ChatClientAgent.builder(venueChatClient)
+            .name(agentName)
+            .description(agentDescription)
+            .build();
+    return new AgentExecutorAdapter(ConvertingAgent.builder(venueAgent).build());
+}</code></pre>
+    </div>
+</details>
 
 <div class="callout info">
     <div class="callout-title">&#128161; Spring vs Quarkus wiring</div>
-    <p>In Spring Boot, <code>@Bean</code> methods in a <code>@Configuration</code> class replace Quarkus <code>@Produces</code> methods. The <code>AgentCard</code> bean is discovered automatically by spring-a2a (no <code>@PublicAgentCard</code> qualifier needed). The <code>AgentExecutor</code> bean is wired the same way in both frameworks.</p>
+    <p>In Spring Boot, <code>@Bean</code> methods in a <code>@Configuration</code> class replace Quarkus <code>@Produces</code> methods. In Exercise 1 you drove the task lifecycle yourself with the <code>AgentEmitter</code>. Here <code>AgentExecutorAdapter</code> does it for you: it starts the work, adds the artifacts, then completes, fails or cancels the task.</p>
+    <p>The <code>dev.devconf.venue.a2a</code> package is provided and you don&rsquo;t need to change it. Spring AI Agent has no HTTP layer of its own, so <code>A2AServerConfig</code> wires the A2A Java SDK server (task store, event bus, request handler) around your <code>AgentCard</code> and <code>AgentExecutor</code> beans. <code>A2ARestController</code> then serves the SDK&rsquo;s REST transport through Spring MVC.</p>
+</div>
+
+<div class="callout warning">
+    <div class="callout-title">&#9888;&#65039; Incubating</div>
+    <p>Spring AI Agent (0.8.0, on Spring AI 2.1) is incubating in <code>spring-projects-experimental</code> and is planned to move into Spring AI 3.0, so its API may still change.</p>
 </div>
 </section>
 
@@ -1281,7 +1302,7 @@ AgentSkill.builder()
         <span class="step-number" style="background: var(--accent-blue);">2</span>
         <span class="step-title">VenueTool &mdash; IoT sensor data</span>
     </div>
-    <p>The <code>VenueTool</code> uses LangChain4j&rsquo;s <code>@Tool</code> annotation to expose venue operations as LLM-callable tools. IoT sensor data is hardcoded for the lab.</p>
+    <p>The <code>VenueTool</code> uses Spring AI&rsquo;s <code>@Tool</code> and <code>@ToolParam</code> annotations to expose venue operations as LLM-callable tools. <code>defaultTools(venueTool)</code> registers them on the <code>ChatClient</code>. IoT sensor data is hardcoded for the lab.</p>
 </div>
 
 <details class="solution">
@@ -1301,22 +1322,22 @@ public class VenueTool {
         "Lab Room B",  new int[]{60,   40}
     );
 
-    @Tool("Check real-time room capacity from IoT sensors.")
+    @Tool(description = "Check real-time room capacity from IoT sensors.")
     public String checkRoomCapacity(
-            @P("The room name") String roomName) { ... }
+            @ToolParam(description = "The room name") String roomName) { ... }
 
-    @Tool("Get walking directions between venue locations.")
+    @Tool(description = "Get walking directions between venue locations.")
     public String getIndoorDirections(
-            @P("Starting location") String from,
-            @P("Destination") String to) { ... }
+            @ToolParam(description = "Starting location") String from,
+            @ToolParam(description = "Destination") String to) { ... }
 
-    @Tool("Check catering station queue lengths.")
+    @Tool(description = "Check catering station queue lengths.")
     public String getCateringStatus() { ... }
 
-    @Tool("Reserve a fast-track entry pass for a room.")
+    @Tool(description = "Reserve a fast-track entry pass for a room.")
     public String reserveEntryPass(
-            @P("Attendee name") String attendeeName,
-            @P("Room name") String roomName) { ... }
+            @ToolParam(description = "Attendee name") String attendeeName,
+            @ToolParam(description = "Room name") String roomName) { ... }
 }</code></pre>
     </div>
 </details>
@@ -1610,7 +1631,7 @@ Java &rarr; Python A2A Interop Client
     </thead>
     <tbody>
         <tr><td>Schedule &amp; Content Advisor</td><td>Java</td><td>Quarkus + A2A Java SDK</td><td>8080</td></tr>
-        <tr><td>Venue &amp; On-Site Operations</td><td>Java</td><td>Spring Boot + spring-a2a + LangChain4j</td><td>8081</td></tr>
+        <tr><td>Venue &amp; On-Site Operations</td><td>Java</td><td>Spring Boot + Spring AI + Spring AI Agent</td><td>8081</td></tr>
         <tr><td><strong>Travel &amp; Logistics (Python)</strong></td><td><strong>Python</strong></td><td><strong>A2A Python SDK</strong></td><td><strong>9000</strong></td></tr>
         <tr><td>Travel &amp; Logistics (Java)</td><td>Java</td><td>Quarkus + A2A Java SDK</td><td>(standalone client)</td></tr>
     </tbody>
@@ -2737,7 +2758,8 @@ Session: The Quarkus advantage: Turning build-time metaprogramming into runtime 
     <li><a href="https://github.com/a2aproject/a2a-python" target="_blank">A2A Python SDK</a></li>
     <li><a href="https://github.com/a2aproject/a2a-samples" target="_blank">A2A Samples</a></li>
     <li><a href="https://docs.langchain4j.dev/" target="_blank">LangChain4j Documentation</a></li>
-    <li><a href="https://github.com/Sh1bari/spring-a2a" target="_blank">spring-a2a (Spring Boot A2A support)</a></li>
+    <li><a href="https://docs.spring.io/spring-ai/reference/" target="_blank">Spring AI Documentation</a></li>
+    <li><a href="https://github.com/spring-projects-experimental/spring-ai-agent" target="_blank">Spring AI Agent (A2A server support for Spring AI)</a></li>
     <li><a href="https://soundcloud.com/khan_kabir/kabir-devoxx-october-2026/s-3pHlFOXpWLI?si=9a5dc6e7df844de791f72a1e7f7ddce7&utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing" target="_blank">Lab Soundtrack &mdash; Devoxx October 2026 (SoundCloud)</a></li>
 </ul>
 </section>

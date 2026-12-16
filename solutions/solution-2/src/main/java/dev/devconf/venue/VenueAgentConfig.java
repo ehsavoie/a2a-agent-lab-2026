@@ -1,26 +1,19 @@
 package dev.devconf.venue;
 
-import java.util.Collections;
 import java.util.List;
 
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
-import dev.langchain4j.service.AiServices;
-
 import org.a2aproject.sdk.server.agentexecution.AgentExecutor;
-import org.a2aproject.sdk.server.agentexecution.RequestContext;
-import org.a2aproject.sdk.server.tasks.AgentEmitter;
-import org.a2aproject.sdk.spec.A2AError;
 import org.a2aproject.sdk.spec.AgentCapabilities;
 import org.a2aproject.sdk.spec.AgentCard;
 import org.a2aproject.sdk.spec.AgentInterface;
 import org.a2aproject.sdk.spec.AgentSkill;
-import org.a2aproject.sdk.spec.Message;
-import org.a2aproject.sdk.spec.Part;
-import org.a2aproject.sdk.spec.TaskNotCancelableError;
-import org.a2aproject.sdk.spec.TextPart;
 import org.a2aproject.sdk.spec.TransportProtocol;
 
+import org.springframework.ai.agent.Agent;
+import org.springframework.ai.agent.a2a.server.AgentExecutorAdapter;
+import org.springframework.ai.agent.a2a.server.ConvertingAgent;
+import org.springframework.ai.agent.chatclient.ChatClientAgent;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,24 +34,16 @@ public class VenueAgentConfig {
     private String agentUrl;
 
     @Bean
-    public ChatModel chatModel(
-            @Value("${langchain4j.open-ai.chat-model.api-key}") String apiKey,
-            @Value("${langchain4j.open-ai.chat-model.log-requests}") boolean logRequests,
-            @Value("${langchain4j.open-ai.chat-model.log-responses}") boolean logResponses) {
-        return OpenAiResponsesChatModel.builder()
-                .apiKey(apiKey)
-                .modelName("gpt-6-luna")
-                .reasoningEffort("medium")
-                .logRequests(logRequests)
-                .logResponses(logResponses)
-                .build();
-    }
-
-    @Bean
-    public VenueService venueService(ChatModel model, VenueTool venueTool) {
-        return AiServices.builder(VenueService.class)
-                .chatModel(model)
-                .tools(venueTool)
+    public ChatClient venueChatClient(ChatClient.Builder builder, VenueTool venueTool) {
+        return builder
+                .defaultSystem("""
+                        You are the DevConf 2026 Venue & On-Site Operations Agent.
+                        You manage real-time venue information including room capacity via IoT sensors,
+                        indoor navigation, and catering queue tracking.
+                        You can reserve fast-track entry passes for attendees.
+                        Always provide specific room names and capacity percentages.
+                        """)
+                .defaultTools(venueTool)
                 .build();
     }
 
@@ -112,44 +97,15 @@ public class VenueAgentConfig {
     }
 
     @Bean
-    public AgentExecutor agentExecutor(VenueService venueService) {
-        return new AgentExecutor() {
+    public AgentExecutor agentExecutor(ChatClient venueChatClient) {
+        // A Spring AI agent: text in, text out, with the system prompt and tools of the ChatClient
+        Agent<String, String> venueAgent = ChatClientAgent.builder(venueChatClient)
+                .name(agentName)
+                .description(agentDescription)
+                .build();
 
-            @Override
-            public void execute(RequestContext context, AgentEmitter emitter) throws A2AError {
-                String userText = extractText(context.getMessage());
-
-                emitter.startWork();
-
-                try {
-                    String response = venueService.chat(userText);
-                    emitter.addArtifact(
-                            Collections.singletonList(new TextPart(response)),
-                            null, "response", null);
-                    emitter.complete();
-                } catch (Exception e) {
-                    emitter.addArtifact(
-                            Collections.singletonList(new TextPart("Error: " + e.getMessage())),
-                            null, "error", null);
-                    emitter.fail();
-                }
-            }
-
-            @Override
-            public void cancel(RequestContext context, AgentEmitter emitter) throws A2AError {
-                throw new TaskNotCancelableError();
-            }
-        };
-    }
-
-    private String extractText(Message message) {
-        if (message == null || message.parts() == null) return "";
-        StringBuilder sb = new StringBuilder();
-        for (Part<?> part : message.parts()) {
-            if (part instanceof TextPart textPart) {
-                sb.append(textPart.text());
-            }
-        }
-        return sb.toString().trim();
+        // Converts A2A message parts to the agent's input and its output to A2A artifacts,
+        // and drives the A2A task lifecycle (working, completed, failed, canceled)
+        return new AgentExecutorAdapter(ConvertingAgent.builder(venueAgent).build());
     }
 }

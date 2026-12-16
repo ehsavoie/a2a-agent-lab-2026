@@ -1,8 +1,8 @@
 package dev.devconf.venue;
 
-import dev.langchain4j.agent.tool.P;
-import dev.langchain4j.agent.tool.Tool;
 import jakarta.annotation.PostConstruct;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -35,6 +35,19 @@ public class VenueTool {
         rooms.put("room 401", new RoomInfo("Room 401", 120, 90));
         rooms.put("room 102", new RoomInfo("Room 102", 180, 55));
         rooms.put("lab room b", new RoomInfo("Lab Room B", 60, 33));
+        rooms.put("room 303", new RoomInfo("Room 303", 100, 70));
+        rooms.put("room 104", new RoomInfo("Room 104", 80, 50));
+
+        // Session schedule uses "TBA X" room codes — map them to physical rooms
+        rooms.put("tba 7", rooms.get("main hall a"));   // keynote hall
+        rooms.put("tba 2", rooms.get("hall b"));
+        rooms.put("tba 3", rooms.get("room 201"));
+        rooms.put("tba 4", rooms.get("room 301"));
+        rooms.put("tba 5", rooms.get("room 401"));
+        rooms.put("tba 6", rooms.get("room 102"));
+        rooms.put("tba 8", rooms.get("lab room b"));
+        rooms.put("tba 9", rooms.get("room 303"));
+        rooms.put("tba 10", rooms.get("room 104"));
 
         cateringStations = new LinkedHashMap<>();
         cateringStations.put("main lobby cafe", new CateringStation("Main Lobby Cafe", "Ground Floor, near Main Hall A entrance", 12, 8));
@@ -55,8 +68,8 @@ public class VenueTool {
         directions.put("room 201->room 301", "Take the stairs or elevator one floor up. Room 301 is in the same wing, directly above Room 201.");
     }
 
-    @Tool("Check real-time room capacity and occupancy from IoT sensors. Provide the room name.")
-    public String checkRoomCapacity(@P("The room name to check") String roomName) {
+    @Tool(description = "Check real-time room capacity and occupancy from IoT sensors. Provide the room name or session room code (e.g. 'TBA 7').")
+    public String checkRoomCapacity(@ToolParam(description = "The room name or session room code to check") String roomName) {
         String key = roomName.toLowerCase().trim();
         RoomInfo room = rooms.get(key);
         if (room == null) {
@@ -69,24 +82,28 @@ public class VenueTool {
         }
         if (room == null) {
             return "Room '" + roomName + "' not found. Available rooms: "
-                    + rooms.values().stream().map(RoomInfo::name).collect(Collectors.joining(", "));
+                    + rooms.values().stream().map(RoomInfo::name).distinct().collect(Collectors.joining(", "));
         }
         String status = room.occupancyPercent() >= 95 ? "FULL" :
                          room.occupancyPercent() >= 80 ? "Nearly Full" : "Available";
+        String displayName = room.name();
+        if (!key.equals(displayName.toLowerCase()) && key.startsWith("tba")) {
+            displayName = room.name() + " (session room code: " + roomName.toUpperCase() + ")";
+        }
         return String.format("**%s** (IoT Sensor Reading)\n"
                 + "- Total Capacity: %d seats\n"
                 + "- Current Occupancy: %d%% (%d/%d seats occupied)\n"
                 + "- Available Seats: %d\n"
                 + "- Status: %s",
-                room.name(), room.capacity(), room.occupancyPercent(),
+                displayName, room.capacity(), room.occupancyPercent(),
                 room.capacity() - room.available(), room.capacity(),
                 room.available(), status);
     }
 
-    @Tool("Get indoor walking directions between two locations in the venue.")
+    @Tool(description = "Get indoor walking directions between two locations in the venue.")
     public String getIndoorDirections(
-            @P("Starting location") String from,
-            @P("Destination location") String to) {
+            @ToolParam(description = "Starting location") String from,
+            @ToolParam(description = "Destination location") String to) {
         String key = from.toLowerCase().trim() + "->" + to.toLowerCase().trim();
         String result = directions.get(key);
         if (result != null) {
@@ -103,7 +120,7 @@ public class VenueTool {
                 + "Available landmarks: Main Entrance, Main Hall A, Hall B, Room 201, Room 301, Room 401, Room 102, Lab Room B.";
     }
 
-    @Tool("Get current catering and food station queue information across the venue.")
+    @Tool(description = "Get current catering and food station queue information across the venue.")
     public String getCateringStatus() {
         StringBuilder sb = new StringBuilder("**Catering Station Status** (Real-Time IoT Queue Sensors)\n\n");
         for (CateringStation station : cateringStations.values()) {
@@ -116,10 +133,10 @@ public class VenueTool {
         return sb.toString();
     }
 
-    @Tool("Reserve a fast-track entry pass for an attendee at a specific room.")
+    @Tool(description = "Reserve a fast-track entry pass for an attendee at a specific room.")
     public String reserveEntryPass(
-            @P("The attendee's name") String attendeeName,
-            @P("The room name") String roomName) {
+            @ToolParam(description = "The attendee's name") String attendeeName,
+            @ToolParam(description = "The room name") String roomName) {
         String key = roomName.toLowerCase().trim();
         RoomInfo room = rooms.get(key);
         if (room == null) {

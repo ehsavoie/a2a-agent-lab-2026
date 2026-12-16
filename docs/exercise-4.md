@@ -338,7 +338,7 @@ You now have:
 In two hours, you built a **production-grade A2A agent ecosystem**:
 
 1. **Exercise 1** — Your first A2A agent: the Schedule & Content Advisor (Quarkus + A2A Java SDK), teaching AgentCard, AgentExecutor, and LLM tool calling
-2. **Exercise 2** — The Venue & On-Site Operations Agent (Spring Boot + LangChain4j), proving A2A is runtime-agnostic
+2. **Exercise 2** — The Venue & On-Site Operations Agent (Spring Boot + Spring AI), proving A2A is runtime-agnostic
 3. **Exercise 3** — The Travel & Logistics Agent (Java or Python), proving A2A is language-independent
 4. **Exercise 4** — The Expense & Compliance Agent (A2A Jakarta SDK) for cross-agent data handoff
 5. **Exercise 5** — The Quarkus Orchestrator routes requests to Schedule, Travel, Venue, and Expense tenants hosted in one Concierge runtime

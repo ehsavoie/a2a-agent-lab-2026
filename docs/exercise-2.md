@@ -1,4 +1,4 @@
-# Exercise 2: The Venue & On-Site Operations Agent — Spring Boot + LangChain4j
+# Exercise 2: The Venue & On-Site Operations Agent — Spring Boot + Spring AI
 
 **Time:** 20 minutes
 
@@ -6,7 +6,7 @@
 
 ## Overview
 
-In this exercise you will build the **Venue & On-Site Operations Agent** — a Spring Boot microservice using **LangChain4j** and **[spring-a2a](https://github.com/Sh1bari/spring-a2a)** for A2A protocol support. It manages real-time venue data via simulated IoT sensors, indoor navigation, and catering queue tracking.
+In this exercise you will build the **Venue & On-Site Operations Agent** — a Spring Boot microservice using **[Spring AI](https://docs.spring.io/spring-ai/reference/) 2.1** for the LLM and **[Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent)** for A2A protocol support. It manages real-time venue data via simulated IoT sensors, indoor navigation, and catering queue tracking.
 
 This is your second A2A agent, and it runs on a completely different Java framework. The key learning: **the AgentCard contract is the interface, not the framework**. An A2A client that talks to your Quarkus agent from Exercise 1 will talk to this Spring Boot agent without any code changes.
 
@@ -14,9 +14,9 @@ This is your second A2A agent, and it runs on a completely different Java framew
 
 | Concept | What it is |
 |---------|-----------|
-| **LangChain4j + spring-a2a** | How to produce AgentCard and AgentExecutor as Spring `@Bean` components |
-| **AiServices.builder()** | Using LangChain4j's `AiServices` pattern with Spring Boot DI |
-| **LangChain4j @Tool** | Exposing simulated sensor readings through `@Tool` / `@P` annotations |
+| **Spring AI + Spring AI Agent** | How to produce AgentCard and AgentExecutor as Spring `@Bean` components |
+| **ChatClient → ChatClientAgent** | Turning a Spring AI `ChatClient` into an agent, then into an A2A `AgentExecutor` |
+| **Spring AI @Tool** | Exposing simulated sensor readings through `@Tool` / `@ToolParam` annotations |
 | **Cross-framework interop** | Two agents on different frameworks, same A2A protocol |
 
 ---
@@ -27,7 +27,7 @@ This is your second A2A agent, and it runs on a completely different Java framew
 ┌──────────────────────┐     ┌──────────────────────────┐
 │ Schedule & Content   │     │ Venue & On-Site Ops      │
 │ Advisor              │     │ Agent                    │
-│ Quarkus (Java A2A SDK)       │     │ Spring Boot (spring-a2a) │
+│ Quarkus (Java A2A SDK)       │     │ Spring Boot (Spring AI)  │
 │ :8080                │     │ :8081                    │
 └──────────┬───────────┘     └──────────┬───────────────┘
            │                            │
@@ -54,14 +54,17 @@ Before writing code, let's compare the two frameworks side by side:
 |--------|-------------------------------|--------------------------|
 | Bean registration | `@ApplicationScoped` | `@Component` |
 | Producer method | `@Produces` | `@Bean` in `@Configuration` |
-| AI framework | LangChain4j (`@RegisterAiService`) | LangChain4j (`AiServices.builder()`) |
-| A2A integration | A2A Java SDK (Java A2A SDK) | [spring-a2a](https://github.com/Sh1bari/spring-a2a) |
-| Tool annotation | `@Tool("desc")` | `@Tool("desc")` |
+| AI framework | LangChain4j (`@RegisterAiService`) | Spring AI (`ChatClient`) |
+| A2A integration | A2A Java SDK (Quarkus reference server) | [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent) (`AgentExecutorAdapter`) + A2A Java SDK REST transport |
+| AgentExecutor | Hand-written, with `AgentEmitter` | `AgentExecutorAdapter` drives the task lifecycle |
+| Tool annotation | `@Tool("desc")` | `@Tool(description = "desc")` |
 | AgentCard path | `/.well-known/agent-card.json` | `/.well-known/agent-card.json` |
 | Config injection | `@ConfigProperty` (MicroProfile) | `@Value` (Spring) |
 | Startup | `mvn quarkus:dev` | `mvn spring-boot:run` |
 
-The A2A protocol (AgentCard contract, SendMessage/GetTask methods) is identical. Both use the same `org.a2aproject.sdk` types. Only the DI wiring and AI Service creation differ.
+The A2A protocol (AgentCard contract, SendMessage/GetTask methods) is identical. Both use the same `org.a2aproject.sdk` types (A2A Java SDK 1.4.0). Only the DI wiring, the AI framework and the way the `AgentExecutor` is built differ.
+
+> **Incubating:** Spring AI Agent (0.8.0, built on Spring AI 2.1) is incubating in `spring-projects-experimental` and is planned to move into Spring AI 3.0, so its API may still change.
 
 ---
 
@@ -73,10 +76,16 @@ Open the exercise project:
 cd exercises/exercise-2-venue-agent
 ```
 
-Check `pom.xml` — key dependencies:
+Check `pom.xml` — key dependencies (Spring Boot 4.2, Spring AI 2.1):
 - `spring-boot-starter-web` — embedded HTTP server
-- `langchain4j-open-ai` — LangChain4j with the OpenAI Responses API
-- `a2a-spring-boot-starter-server-rest` — A2A REST transport for Spring Boot
+- `spring-ai-starter-model-openai` — Spring AI with OpenAI (Responses API)
+- `spring-ai-agent-a2a-server` — Spring AI Agent's bridge from a Spring AI agent to an A2A `AgentExecutor`
+- `a2a-java-sdk-transport-rest` — the A2A Java SDK's REST (HTTP+JSON) transport
+
+Spring AI Agent has no HTTP layer of its own, so the provided `dev.devconf.venue.a2a` package hosts the A2A Java SDK server in Spring Boot. You don't need to change it:
+- `A2AServerConfig` — wires the SDK's task store, event bus and request handler around your `AgentCard` and `AgentExecutor` beans
+- `A2ARestController` — serves the REST transport (`/.well-known/agent-card.json`, `/message:send`, `/tasks/...`) with Spring MVC
+- `SpringRestTransportMetadata` — tells the SDK that the HTTP+JSON transport is available, so it accepts the AgentCard
 
 ---
 
@@ -100,7 +109,7 @@ public class VenueTool {
     }
 ```
 
-Four tools are exposed to the LLM using LangChain4j's `@Tool` and `@P` annotations:
+Four tools are exposed to the LLM using Spring AI's `@Tool` and `@ToolParam` annotations:
 
 - **`checkRoomCapacity(String roomName)`** — Returns real-time occupancy from IoT sensors (capacity, current %, available seats, status)
 - **`getIndoorDirections(String from, String to)`** — Walking directions between rooms and landmarks
@@ -120,24 +129,13 @@ Open `src/main/java/dev/devconf/venue/VenueAgentConfig.java`:
 public class VenueAgentConfig {
 
     @Bean
-    public ChatModel chatModel(
-            @Value("${langchain4j.open-ai.chat-model.api-key}") String apiKey,
-            @Value("${langchain4j.open-ai.chat-model.log-requests}") boolean logRequests,
-            @Value("${langchain4j.open-ai.chat-model.log-responses}") boolean logResponses) {
-        return OpenAiResponsesChatModel.builder()
-                .apiKey(apiKey)
-                .modelName("gpt-6-luna")
-                .reasoningEffort("medium")
-                .logRequests(logRequests)
-                .logResponses(logResponses)
-                .build();
-    }
-
-    @Bean
-    public VenueService venueService(ChatModel model, VenueTool venueTool) {
-        return AiServices.builder(VenueService.class)
-                .chatModel(model)
-                .tools(venueTool)
+    public ChatClient venueChatClient(ChatClient.Builder builder, VenueTool venueTool) {
+        return builder
+                .defaultSystem("""
+                        You are the DevConf 2026 Venue & On-Site Operations Agent.
+                        ...
+                        """)
+                .defaultTools(venueTool)
                 .build();
     }
 
@@ -165,32 +163,32 @@ public class VenueAgentConfig {
     }
 
     @Bean
-    public AgentExecutor agentExecutor(VenueService venueService) {
-        return new AgentExecutor() {
-            @Override
-            public void execute(RequestContext context, AgentEmitter emitter)
-                    throws A2AError {
-                String userText = extractText(context.getMessage());
-                emitter.startWork();
-                String response = venueService.chat(userText);
-                emitter.addArtifact(
-                    Collections.singletonList(new TextPart(response)),
-                    null, "response", null);
-                emitter.complete();
-            }
-            // ...
-        };
+    public AgentExecutor agentExecutor(ChatClient venueChatClient) {
+        // A Spring AI agent: text in, text out
+        Agent<String, String> venueAgent = ChatClientAgent.builder(venueChatClient)
+                .name(agentName)
+                .description(agentDescription)
+                .build();
+
+        // A2A parts in, A2A artifacts out, task lifecycle handled for you
+        return new AgentExecutorAdapter(ConvertingAgent.builder(venueAgent).build());
     }
 }
 ```
 
-The system message is declared with `@SystemMessage` in `VenueService.java`.
+The `ChatModel` behind the `ChatClient.Builder` is auto-configured by Spring AI from `application.properties`. The `venueChatClient()` bean carries the system message and registers the `VenueTool` methods as tools.
+
+The `AgentExecutor` is built in three layers:
+1. **`ChatClientAgent`** — a Spring AI Agent `Agent<String, String>` backed by the `ChatClient`
+2. **`ConvertingAgent`** — turns the A2A message text parts into the agent's `String` input, and its `String` output into an A2A text artifact
+3. **`AgentExecutorAdapter`** — the A2A Java SDK `AgentExecutor`: it submits and starts the task, adds the artifacts, then completes, fails or cancels the task
 
 Compare this with Exercise 1:
 - `@Bean` replaces `@Produces`
 - `@Value` replaces `@ConfigProperty`
-- `AiServices.builder(VenueService.class)` replaces `@RegisterAiService`
-- Same `AgentCard.builder()`, `AgentExecutor`, `AgentEmitter` pattern — identical SDK types
+- A Spring AI `ChatClient` replaces the `@RegisterAiService` interface
+- `AgentExecutorAdapter` replaces the hand-written `AgentExecutor` and its `AgentEmitter` calls
+- Same `AgentCard.builder()` and `AgentExecutor` SDK types
 
 ---
 
@@ -201,15 +199,23 @@ Check `src/main/resources/application.properties`:
 ```properties
 server.port=8081
 
-langchain4j.open-ai.chat-model.api-key=${OPENAI_API_KEY}
-langchain4j.open-ai.chat-model.log-requests=true
-langchain4j.open-ai.chat-model.log-responses=true
+spring.ai.openai.api-key=${OPENAI_API_KEY}
+spring.ai.openai.chat.api=responses
+spring.ai.openai.responses.model=gpt-6-luna
+spring.ai.openai.responses.reasoning-effort=medium
+
+spring.ai.chat.client.observations.log-prompt=true
+spring.ai.chat.client.observations.log-completion=true
 
 a2a.agent.name=Venue & On-Site Operations Agent
 a2a.agent.description=Manages real-time venue operations including IoT room capacity, indoor mapping, and catering tracking
 a2a.agent.version=1.0.0
 a2a.agent.url=http://localhost:8081
+
+a2a.authorization.required=false
 ```
+
+`spring.ai.openai.chat.api=responses` selects the OpenAI Responses API. `a2a.authorization.required=false` turns off the A2A SDK's per-user task authorization for the lab, as in Exercise 1. The other A2A SDK settings keep the defaults from the SDK's `META-INF/a2a-defaults.properties`.
 
 Create an OpenAI API key with API billing enabled and export it before starting. This configuration uses `gpt-6-luna` through the Responses API at medium reasoning effort. ChatGPT subscriptions do not cover API usage, and the GPT-6 Luna API Free tier is unsupported.
 
@@ -340,4 +346,6 @@ At this point you should have:
 >
 > - **Authentication or billing error**: Check `OPENAI_API_KEY` and confirm API billing is enabled. ChatGPT subscriptions do not cover API usage, and the GPT-6 Luna API Free tier is unsupported.
 > - **Port conflict**: Make sure no other service is running on port 8081.
-> - **Missing `ChatModel` bean**: Ensure `VenueAgentConfig` creates the `OpenAiResponsesChatModel` bean used by `AiServices.builder()` and `langchain4j-open-ai` is on the classpath.
+> - **Missing `ChatClient.Builder` bean**: Ensure `spring-ai-starter-model-openai` is on the classpath and `spring.ai.openai.api-key` is set: Spring AI auto-configures the OpenAI chat model behind the builder.
+> - **`message:send` returns `TASK_STATE_FAILED`**: The agent call failed, most often because of the OpenAI key or billing. The server log shows the cause.
+> - **`AgentCard specifies transport interfaces for unavailable transports`**: `META-INF/services/org.a2aproject.sdk.server.TransportMetadata` must list `dev.devconf.venue.a2a.SpringRestTransportMetadata`.

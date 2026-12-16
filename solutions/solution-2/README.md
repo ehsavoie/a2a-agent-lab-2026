@@ -1,16 +1,20 @@
-# Solution: Exercise 2 — Venue & On-Site Operations Agent (Spring Boot + LangChain4j)
+# Solution: Exercise 2 — Venue & On-Site Operations Agent (Spring Boot + Spring AI)
 
-The complete working **Venue & On-Site Operations Agent** built with Spring Boot, LangChain4j, and [spring-a2a](https://github.com/Sh1bari/spring-a2a), managing real-time IoT room capacity, indoor navigation, and catering tracking.
+The complete working **Venue & On-Site Operations Agent** built with Spring Boot 4.2, [Spring AI](https://docs.spring.io/spring-ai/reference/) 2.1 and [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent) for A2A, managing real-time IoT room capacity, indoor navigation, and catering tracking.
 
 ## What's Included
 
 | File | Purpose |
 |------|---------|
-| `VenueTool.java` | `@Tool` methods for room capacity (IoT sensors), indoor directions, catering, entry passes |
-| `VenueService.java` | LangChain4j AI Service interface with `@SystemMessage` |
-| `VenueAgentConfig.java` | Spring `@Configuration` with `@Bean` for AgentCard + AgentExecutor (using `AiServices.builder`) |
+| `VenueTool.java` | Spring AI `@Tool` methods for room capacity (IoT sensors), indoor directions, catering, entry passes |
+| `VenueAgentConfig.java` | Spring `@Configuration` with the `ChatClient` (system prompt + tools), the `AgentCard`, and the `AgentExecutor` (`ChatClientAgent` → `ConvertingAgent` → `AgentExecutorAdapter`) |
 | `VenueAgentApplication.java` | Spring Boot main class |
-| `application.properties` | Port 8081, OpenAI model and reasoning config, agent metadata |
+| `a2a/A2AServerConfig.java` | Wires the A2A Java SDK server (task store, event bus, request handler, REST handler) in Spring |
+| `a2a/A2ARestController.java` | Serves the A2A REST transport (`/.well-known/agent-card.json`, `/message:send`, `/tasks/...`) with Spring MVC |
+| `a2a/SpringRestTransportMetadata.java` | Registers the HTTP+JSON transport with the SDK (`META-INF/services`) |
+| `application.properties` | Port 8081, Spring AI OpenAI model and reasoning config, agent metadata, A2A SDK settings |
+
+> Spring AI Agent (0.8.0) is incubating in `spring-projects-experimental`. It is planned to move into Spring AI 3.0, so its API may still change.
 
 ## Prerequisites
 
